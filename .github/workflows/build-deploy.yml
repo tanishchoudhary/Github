@@ -1,0 +1,65 @@
+name: Build and Deploy Meal Planner App
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [18.x]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v3
+
+      - name: Set up Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v3
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Install server dependencies
+        run: |
+          cd Meal_planner/server
+          npm install
+
+      - name: Install client dependencies
+        run: |
+          cd Meal_planner/client
+          npm install
+
+      - name: Build client
+        run: |
+          cd Meal_planner/client
+          npm run build
+
+      - name: Test server (if tests exist)
+        run: |
+          cd Meal_planner/server
+          if [ -f package.json ] && grep -q '"test"' package.json; then npm test; else echo "No tests"; fi
+
+      - name: Test client (if tests exist)
+        run: |
+          cd Meal_planner/client
+          if [ -f package.json ] && grep -q '"test"' package.json; then npm test; else echo "No tests"; fi
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v3
+
+      # Example deployment step (replace with your actual deployment provider)
+      - name: Deploy to Heroku
+        env:
+          HEROKU_API_KEY: ${{ secrets.HEROKU_API_KEY }}
+        run: |
+          git remote add heroku https://git.heroku.com/<your-heroku-app-name>.git
+          git push heroku master
+
+      # Add deployment steps for frontend (Vercel/Netlify) as needed
+      # See provider documentation for more details
